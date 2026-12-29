@@ -1,7 +1,9 @@
+
 services:
 
   kafka:
     image: apache/kafka:4.0.0
+
     container_name: fogsense-kafka
 
     ports:
@@ -37,5 +39,89 @@ services:
     volumes:
       - kafka-data:/var/lib/kafka/data
 
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:29092 --list >/dev/null 2>&1
+      interval: 10s
+      timeout: 10s
+      retries: 12
+
+
+  fog-gateway:
+
+    build: .
+
+    container_name: fogsense-gateway
+
+    ports:
+      - "127.0.0.1:8081:8081"
+
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+
+      GATEWAY_DB_URL: jdbc:sqlite:/data/gateway.db
+
+      GATEWAY_ENCRYPTION_KEY: ${GATEWAY_ENCRYPTION_KEY:?Encryption key required}
+
+    volumes:
+      - gateway-data:/data
+
+    depends_on:
+      kafka:
+        condition: service_healthy
+
+
+  light-1:
+
+    image: aprountzos/fogsense-device-runtime:latest
+
+    container_name: fogsense-light-1
+
+    environment:
+      DEVICE_ID: light-1
+
+      DEVICE_TOKEN: ${LIGHT_TOKEN:?Light token required}
+
+      GATEWAY_URL: http://fog-gateway:8081
+
+      ADVERTISE_URL: http://light-1:8080
+
+      DEVICE_SPEC_FILE: /config/spec.yaml
+
+    volumes:
+      - ./devices/smart-light.yaml:/config/spec.yaml:ro
+
+    depends_on:
+      - fog-gateway
+
+
+  temp-1:
+
+    image: aprountzos/fogsense-device-runtime:latest
+
+    container_name: fogsense-temp-1
+
+    environment:
+      DEVICE_ID: temp-1
+
+      DEVICE_TOKEN: ${SENSOR_TOKEN:?Sensor token required}
+
+      GATEWAY_URL: http://fog-gateway:8081
+
+      ADVERTISE_URL: http://temp-1:8080
+
+      DEVICE_SPEC_FILE: /config/spec.yaml
+
+    volumes:
+      - ./devices/temperature-sensor.yaml:/config/spec.yaml:ro
+
+    depends_on:
+      - fog-gateway
+
+
 volumes:
+
   kafka-data:
+
+  gateway-data:

@@ -9,6 +9,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+@RestController
 @RequestMapping("/devices")
 public class TelemetryController {
 
@@ -41,7 +42,7 @@ public class TelemetryController {
 
         return switch (result) {
 
-            case ACCEPTED ->
+            case ACCEPTED,DUPLICATE ->
                 ResponseEntity.ok().build();
 
             case INVALID_PAYLOAD ->

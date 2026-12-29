@@ -1,4 +1,10 @@
-target
-.git
+target/
+.git/
+.vscode/
 .env
+.env.*
 *.db
+*.db-*
+*.db.*
+*.log
+mock_device.py

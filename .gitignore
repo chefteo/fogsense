@@ -1,43 +1,8 @@
-
-# Maven build artifacts
 target/
-*.class
-
-# Environment variables and secrets
 .env
-.env.*
-!.env.example
-*.pem
-*.key
-
-# SQLite databases and backups
 *.db
-*.db-*
-*.db.*
-*.sqlite
-*.sqlite3
-
-# Logs
-*.log
-logs/
-
-# IDE configuration
-.vscode/
-.idea/
-*.iml
-
-# Operating system files
-.DS_Store
-Thumbs.db
-
-# Temporary files
-*.tmp
-*.swp
-__pycache__/
-
-# Temporary mock device
-mock_device.py
-
-# Frontend dependencies (for later)
-node_modules/
-dist/
+*.db-wal
+*.db-shm
+.classpath
+.project
+.settings/

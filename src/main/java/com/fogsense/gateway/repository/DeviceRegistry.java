@@ -12,7 +12,6 @@ import java.util.Map;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Collection;
-import java.util.List;
 
 @Repository
 @DependsOnDatabaseInitialization
@@ -27,27 +26,48 @@ public class DeviceRegistry {
         this.persistence = persistence;
     }
 
-    @PostConstruct
-    public void restoreDevices() {
 
-        List<StoredDevice> storedDevices =
-            persistence.getAllDevices();
+@PostConstruct
+public void restoreDevices() {
 
-        for (StoredDevice stored : storedDevices) {
+    for (StoredDevice stored :
+            persistence.loadDevices()) {
 
-            Device device = Device.fromStoredHash(
-                stored.deviceId(),
-                stored.tokenHash()
+        if (stored.type() == null ||
+            stored.type().isBlank() ||
+            stored.version() == null) {
+
+            throw new IllegalStateException(
+                "Missing device specification: " +
+                stored.deviceId()
             );
-
-            devices.put(device.getDeviceId(), device);
         }
 
-        System.out.println(
-            "Restored " + devices.size() +
-            " authorized devices from SQLite"
+        Device device =
+            Device.fromStoredCredentials(
+
+                stored.deviceId(),
+
+                stored.tokenHash(),
+
+                stored.encryptedToken(),
+
+                stored.type(),
+
+                stored.version()
+            );
+
+        devices.put(
+            device.getDeviceId(),
+            device
         );
     }
+
+    System.out.println(
+        "Restored " + devices.size() +
+        " authorized devices from SQLite"
+    );
+}
 
     public Device findDevice(String deviceId) {
         return devices.get(deviceId);
@@ -57,30 +77,46 @@ public class DeviceRegistry {
         return devices.containsKey(deviceId);
     }
 
-    public synchronized boolean provisionDevice(Device device) {
-
+    
+    public synchronized boolean provisionDevice(
+            Device device) {
         if (devices.containsKey(device.getDeviceId())) {
             return false;
         }
-
         boolean inserted = persistence.insertDevice(
             device.getDeviceId(),
-            device.getTokenHash()
+            device.getTokenHash(),
+            device.getEncryptedToken(),
+            device.getType(),
+            device.getVersion()
         );
-
         if (inserted) {
-            devices.put(device.getDeviceId(), device);
+            devices.put(
+                device.getDeviceId(),
+                device
+            );
         } else {
-            // Recover an existing persisted device.
-            for (StoredDevice stored : persistence.getAllDevices()) {
-                if (stored.deviceId().equals(device.getDeviceId())) {
+            for (StoredDevice stored :
+                    persistence.loadDevices()) {
+                if (stored.deviceId().equals(
+                        device.getDeviceId())) {
+                    if (stored.type() == null ||
+                        stored.version() == null) {
+                        throw new IllegalStateException(
+                            "Incomplete stored device"
+                        );
+                    }
                     devices.putIfAbsent(
                         stored.deviceId(),
-                        Device.fromStoredHash(
+                        Device.fromStoredCredentials(
                             stored.deviceId(),
-                            stored.tokenHash()
+                            stored.tokenHash(),
+                            stored.encryptedToken(),
+                            stored.type(),
+                            stored.version()
                         )
                     );
+
                     break;
                 }
             }
@@ -88,6 +124,7 @@ public class DeviceRegistry {
 
         return inserted;
     }
+
 
     public void addDevice(Device device) {
         provisionDevice(device);

@@ -29,7 +29,7 @@ public class DiscoveryProducer {
                     discoveryMessage.deviceId()
                 );
             } else {
-                System.err.println("Discovery published : " + discoveryMessage.deviceId());
+                System.err.println("Discovery publication failed : " + discoveryMessage.deviceId());
             }
         });
         
