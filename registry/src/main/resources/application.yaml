@@ -1,0 +1,98 @@
+
+server:
+  port: 8082
+
+spring:
+
+  application:
+    name: registry
+
+  datasource:
+
+    url: ${REGISTRY_DB_URL:jdbc:postgresql://localhost:5433/registry}
+
+    username: ${REGISTRY_DB_USER:registry}
+
+    password: ${REGISTRY_DB_PASSWORD}
+
+    driver-class-name: org.postgresql.Driver
+
+    hikari:
+      maximum-pool-size: 10
+
+  jpa:
+
+    hibernate:
+      ddl-auto: update
+
+    open-in-view: false
+
+    show-sql: false
+
+    properties:
+      hibernate:
+        format_sql: true
+
+  kafka:
+
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+
+    consumer:
+
+      group-id: registry-service
+
+      auto-offset-reset: earliest
+
+      enable-auto-commit: false
+
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+
+    listener:
+      ack-mode: record
+
+    producer:
+
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+
+      acks: all
+
+      properties:
+
+        enable.idempotence: true
+
+        delivery.timeout.ms: 30000
+
+        request.timeout.ms: 10000
+
+        max.block.ms: 10000
+
+management:
+
+  endpoints:
+
+    web:
+
+      exposure:
+        include: health,info
+
+logging:
+
+  level:
+
+    org.springframework.kafka: INFO
+
+    org.hibernate.SQL: INFO
+
+    com.fogsense.registry: DEBUG
+
+server:
+  port: 8082
+  address: ${REGISTRY_BIND_ADDRESS:127.0.0.1}
+
+registry:
+  security:
+    encryption-key: ${REGISTRY_ENCRYPTION_KEY}
