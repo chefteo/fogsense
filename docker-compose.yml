@@ -99,7 +99,7 @@ services:
 
       retries: 10
 
-    registry:
+  registry:
 
     build: ./registry
 
@@ -129,7 +129,6 @@ services:
 
       kafka:
         condition: service_started
-
   light-1:
 
     image: aprountzos/fogsense-device-runtime:latest

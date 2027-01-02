@@ -35,9 +35,7 @@ public class DeviceClaimTransaction {
             DiscoveredDeviceRepository discoveredRepository) {
 
         this.deviceRepository = deviceRepository;
-
         this.typeRepository = typeRepository;
-
         this.discoveredRepository = discoveredRepository;
     }
 

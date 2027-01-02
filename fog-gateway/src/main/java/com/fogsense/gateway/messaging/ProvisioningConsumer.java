@@ -20,6 +20,7 @@ public class ProvisioningConsumer {
 
     private final TokenCipher tokenCipher;
 
+
     public ProvisioningConsumer(
             DeviceRegistry deviceRegistry,
             JsonMapper jsonMapper,
@@ -32,25 +33,86 @@ public class ProvisioningConsumer {
         this.tokenCipher = tokenCipher;
     }
 
+
     @KafkaListener(topics = "provisioning")
     public void consume(String message) {
 
-        ProvisioningMessage provisioning =
-            jsonMapper.readValue(
+        ProvisioningMessage provisioning;
+
+        try {
+
+            provisioning = jsonMapper.readValue(
                 message,
                 ProvisioningMessage.class
             );
 
-        if (provisioning.deviceId() == null ||
-            provisioning.deviceId().isBlank() ||
-            provisioning.token() == null ||
-            provisioning.token().isBlank() ||
-            provisioning.type() == null ||
-            provisioning.type().isBlank() ||
-            provisioning.version() == null) {
+        } catch (RuntimeException exception) {
 
             System.err.println(
-                "Invalid provisioning message"
+                "Invalid provisioning JSON"
+            );
+
+            return;
+        }
+
+        if (provisioning == null ||
+
+            provisioning.deviceId() == null ||
+
+            !provisioning.deviceId().matches(
+                "[A-Za-z0-9_.-]{1,64}"
+            )) {
+
+            System.err.println(
+                "Invalid provisioning device ID"
+            );
+
+            return;
+        }
+
+        String operation = provisioning.operation();
+
+        if (operation == null) {
+
+            operation = "PROVISION";
+        }
+
+        switch (operation) {
+
+            case "PROVISION" ->
+                provisionDevice(provisioning);
+
+            case "REVOKE" ->
+                revokeDevice(provisioning.deviceId());
+
+            default ->
+                System.err.println(
+                    "Unknown provisioning operation: " +
+                    operation
+                );
+        }
+    }
+
+
+    private void provisionDevice(
+            ProvisioningMessage provisioning) {
+
+        if (provisioning.token() == null ||
+
+            provisioning.token().isBlank() ||
+
+            provisioning.token()
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8)
+                .length > 72 ||
+
+            provisioning.type() == null ||
+
+            provisioning.type().isBlank() ||
+
+            provisioning.version() < 1) {
+
+            System.err.println(
+                "Invalid provisioning credentials or specification"
             );
 
             return;
@@ -73,10 +135,15 @@ public class ProvisioningConsumer {
             );
 
         Device device = new Device(
+
             provisioning.deviceId(),
+
             provisioning.token(),
+
             encryptedToken,
+
             provisioning.type(),
+
             provisioning.version()
         );
 
@@ -87,15 +154,26 @@ public class ProvisioningConsumer {
 
             System.out.println(
                 "Device provisioned: " +
-                device.getDeviceId()
+                provisioning.deviceId()
             );
 
         } else {
 
             System.out.println(
                 "Device already exists: " +
-                device.getDeviceId()
+                provisioning.deviceId()
             );
         }
     }
+
+
+    private void revokeDevice(String deviceId) {
+
+        deviceRegistry.removeDevice(deviceId);
+
+        System.out.println(
+            "Device revoked: " + deviceId
+        );
+    }
 }
+

@@ -1,4 +1,3 @@
-
 package com.fogsense.registry.dto;
 
 import java.time.Instant;
