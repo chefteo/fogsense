@@ -84,4 +84,12 @@ public class DeviceController {
 
         deviceService.retryProvisioning(deviceId);
     }
+
+    @DeleteMapping("/{deviceId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteDevice(
+            @PathVariable String deviceId) {
+
+        revocationService.revokeDevice(deviceId);
+}
 }
